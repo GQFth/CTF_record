@@ -1,0 +1,17 @@
+220 HI, i know you are a hacker who is trying to hack me ,but can u find where is the flag?a
+USER ctf
+331 Password required for ctf
+PASS ctf
+230 Client :ctf successfully logged in. Client IP :172.16.66.100
+PORT 172,16,66,100,30,158
+200 Port command successful.
+LIST
+150 Opening ASCII mode data connection for directory list.
+226 Transfer complete.
+PORT 172,16,66,100,30,162
+200 Port command successful.
+RETR 6b0341642a8ddcbeb7eca927dae6d541.rar
+150 Opening BINARY mode data connection for file transfer.
+226 Transfer complete.
+QUIT
+220 Bye
