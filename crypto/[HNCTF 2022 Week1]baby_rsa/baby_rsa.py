@@ -1,0 +1,12 @@
+from Crypto.Util.number import bytes_to_long, getPrime
+from gmpy2 import *
+from secret import flag
+m = bytes_to_long(flag)
+p = getPrime(128)
+q = getPrime(128)
+n = p * q
+e = 65537
+c = pow(m,e,n)
+print(n,c)
+# 62193160459999883112594854240161159254035770172137079047232757011759606702281
+# 17331436837911040930486942133359735652484926528331507431552667656734821231501

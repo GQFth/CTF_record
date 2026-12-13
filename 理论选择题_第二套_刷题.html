@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>信息安全理论 · 选择题刷题</title>
+<style>
+:root{--bg:#14161a;--card:#1d2027;--line:#2c313a;--fg:#e7e9ee;--dim:#8d95a5;
+--blue:#4a8cf7;--green:#2fb573;--red:#e05a5a;--amber:#e0a94a;}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);
+font-family:-apple-system,"Microsoft YaHei","PingFang SC",system-ui,sans-serif;
+line-height:1.65;padding:18px 14px 90px;font-size:17px}
+.wrap{max-width:760px;margin:0 auto}
+.top{display:flex;justify-content:space-between;align-items:center;
+font-size:14px;color:var(--dim);margin-bottom:10px}
+.bar{height:5px;background:var(--line);border-radius:3px;overflow:hidden;margin-bottom:18px}
+.bar>i{display:block;height:100%;width:0;background:var(--blue);transition:width .2s}
+.stem{font-size:19px;font-weight:600;margin-bottom:16px}
+.opt{display:flex;gap:11px;padding:12px 15px;border:1.5px solid var(--line);
+border-radius:10px;background:var(--card);margin-bottom:10px;cursor:pointer;
+transition:.12s;user-select:none}
+.opt:hover{border-color:var(--blue);background:#232833}
+.opt .k{flex:0 0 24px;font-weight:700;color:#7ba3dd}
+.opt.sel{border-color:var(--blue);background:#1e2d45;box-shadow:0 0 0 2px #4a8cf733}
+.opt.ok{border-color:var(--green);background:#16301f}
+.opt.ok .k{color:var(--green)}
+.opt.no{border-color:var(--red);background:#331a1a}
+.opt.no .k{color:var(--red)}
+.opt.lock{cursor:default}
+.ctl{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}
+button{font-size:16px;padding:9px 20px;border:none;border-radius:9px;
+background:#2a303c;color:var(--fg);cursor:pointer;font-family:inherit}
+button:hover{background:#343c4a}
+button.primary{background:var(--blue);color:#fff}
+button.primary:hover{background:#3b78dd}
+.res{margin-top:16px;font-weight:600;font-size:17px}
+.good{color:var(--green)}.bad{color:var(--red)}
+.exp{margin-top:14px;padding:13px 15px;background:#1a1e25;border-left:4px solid #4a8cf7;
+border-radius:0 9px 9px 0;font-size:15.5px;color:#c4cbd8}
+.exp b{color:#fff}.exp code{background:#2a303c;padding:1px 5px;border-radius:4px;
+font-family:Consolas,monospace;font-size:14px;color:#9fd0a0}
+.tagline{font-size:13px;color:var(--dim);margin-top:12px}
+.done{margin-top:26px;padding:16px;background:var(--card);border:1px solid var(--line);
+border-radius:11px}
+.done h3{margin:0 0 10px;font-size:17px}
+.done .big{font-size:30px;font-weight:700;color:var(--blue)}
+.done .ln{color:var(--dim);font-size:14px;margin-top:6px}
+.done .btns{margin-top:14px;display:flex;gap:9px;flex-wrap:wrap}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top">
+    <span id="pos">1 / 1</span>
+    <span id="sc">正确 0 · 错误 0</span>
+  </div>
+  <div class="bar"><i id="pb"></i></div>
+  <div id="stage"></div>
+</div>
+
+<script>
+const CARDS = [{"id": 0, "s": "数据库系统的三级模式结构中，描述数据物理存储结构的是？", "o": [["A", "内模式"], ["B", "外模式"], ["C", "模式"], ["D", "视图"]], "c": "A", "e": "外模式=用户视图；模式（概念模式）=全体数据的逻辑结构；内模式=物理存储结构。", "t": "数据库", "src": "新题"}, {"id": 1, "s": "事务的 ACID 特性中，保证「事务一旦提交，即使系统崩溃数据也不丢失」的是？", "o": [["A", "原子性"], ["B", "持久性"], ["C", "隔离性"], ["D", "一致性"]], "c": "B", "e": "原子性=全做或全不做；一致性=约束不被破坏；隔离性=并发互不干扰；持久性=提交后永久保存，靠日志实现。", "t": "数据库", "src": "新题"}, {"id": 2, "s": "数据库检查点（Checkpoint）的主要作用是？", "o": [["A", "提高并发度"], ["B", "压缩数据文件"], ["C", "加快查询速度"], ["D", "缩短故障恢复时需要重做的日志范围"]], "c": "D", "e": "检查点把内存中已修改的数据刷盘并记录日志位置，恢复时只需从最近检查点往后重做。", "t": "数据库", "src": "新题"}, {"id": 3, "s": "事务回滚（Undo）时，恢复被修改数据所依据的信息来自？", "o": [["A", "索引文件"], ["B", "备份文件"], ["C", "数据字典"], ["D", "日志文件"]], "c": "D", "e": "Undo 依赖日志中记录的前像（before image）；Redo 依赖后像（after image）。", "t": "数据库", "src": "新题"}, {"id": 4, "s": "并发控制中，两段锁协议（2PL）能够保证事务调度的？", "o": [["A", "无级联回滚"], ["B", "无死锁"], ["C", "最高并发度"], ["D", "可串行化"]], "c": "D", "e": "2PL 保证冲突可串行化，但**不能避免死锁**——死锁需要额外预防或检测机制。这是最常混的一点。", "t": "数据库", "src": "新题"}, {"id": 5, "s": "在数据库设计过程中，将 E-R 图转换为关系模式属于？", "o": [["A", "物理设计阶段"], ["B", "概念设计阶段"], ["C", "需求分析阶段"], ["D", "逻辑设计阶段"]], "c": "D", "e": "需求分析→概念设计（E-R 图）→逻辑设计（关系模式/范式）→物理设计（存储与索引）。", "t": "数据库", "src": "新题"}, {"id": 6, "s": "下列关于视图（View）的说法，正确的是？", "o": [["A", "视图必须包含主键"], ["B", "视图会把数据复制一份独立存储"], ["C", "视图只能用于插入不能查询"], ["D", "视图是虚表，本身不存储数据"]], "c": "D", "e": "视图只是一段查询定义，数据仍在基表中。", "t": "数据库", "src": "新题"}, {"id": 7, "s": "【多选】下列属于数据库备份类型的有？", "o": [["A", "增量备份"], ["B", "完全备份"], ["C", "压缩备份"], ["D", "差异备份"]], "c": "ABD", "e": "压缩是存储手段，不是备份类型。三类备份的分界：完全=全部数据；增量=自上次任意备份以来变化；差异=自上次完全备份以来变化。", "t": "数据库", "src": "新题"}, {"id": 8, "s": "【多选】关系数据库的完整性约束包括？", "o": [["A", "参照完整性"], ["B", "实体完整性"], ["C", "用户定义完整性"], ["D", "事务完整性"]], "c": "ABC", "e": "完整性的三类就是这三项。**「事务完整性」不存在**——事务有 ACID，不是完整性约束。", "t": "数据库", "src": "新题"}, {"id": 9, "s": "【多选】关于数据库日志文件（redo/undo log），下列说法正确的有？", "o": [["A", "记录数据库操作情况"], ["B", "等同于数据字典"], ["C", "可用于数据库镜像恢复"], ["D", "用于事务的恢复（Undo/Redo）"]], "c": "ACD", "e": "日志≠数据字典。数据字典是元数据（表结构、字段、索引、权限）；日志是运行时操作记录。", "t": "数据库", "src": "新题"}, {"id": 10, "s": "IPSec 中 AH（认证头）协议提供？", "o": [["A", "仅数据压缩"], ["B", "仅密钥协商"], ["C", "数据加密、完整性和源认证"], ["D", "完整性与源认证、防重放，但不加密"]], "c": "D", "e": "**AH 不加密**，要加密必须用 ESP。这是 IPSec 最经典的一个坑。", "t": "IPSec/VPN", "src": "新题"}, {"id": 11, "s": "IPSec 传输模式与隧道模式的主要区别是？", "o": [["A", "两者完全相同"], ["B", "隧道模式只能用于 IPv6"], ["C", "传输模式保留原 IP 头，隧道模式封装新的 IP 头"], ["D", "传输模式加密整个原始 IP 包"]], "c": "C", "e": "传输模式=主机到主机，保留原 IP 头；隧道模式=网关到网关，整个原包被封装进新包。", "t": "IPSec/VPN", "src": "新题"}, {"id": 12, "s": "IPSec 使用的 IKE 协议，其第一阶段的作用是？", "o": [["A", "为客户端分配 IP 地址"], ["B", "传输用户业务数据"], ["C", "直接建立 IPSec SA"], ["D", "建立 IKE SA（ISAKMP SA），为第二阶段提供安全通道"]], "c": "D", "e": "IKE 两阶段：第一阶段建 IKE SA（管理通道），第二阶段在此通道保护下建 IPSec SA（数据通道）。", "t": "IPSec/VPN", "src": "新题"}, {"id": 13, "s": "IPSec 中负责提供数据加密服务的是？", "o": [["A", "AH"], ["B", "ESP"], ["C", "IKE"], ["D", "GRE"]], "c": "B", "e": "ESP（封装安全载荷）提供加密+完整性+认证；AH 只提供完整性与认证。", "t": "IPSec/VPN", "src": "新题"}, {"id": 14, "s": "一条加密 ACL 通常会消耗几个 IPSec SA？", "o": [["A", "0 个"], ["B", "4 个"], ["C", "2 个（入方向、出方向各一个）"], ["D", "1 个"]], "c": "C", "e": "**每条加密 ACL 消耗 2 个 SA**，这是高频计算题。", "t": "IPSec/VPN", "src": "新题"}, {"id": 15, "s": "IPSec 穿越 NAT 设备时通常采用的技术是？", "o": [["A", "VLAN 标签"], ["B", "PPPoE"], ["C", "GRE 封装"], ["D", "NAT-T：用 UDP 封装 ESP"]], "c": "D", "e": "ESP 加密后传输层端口不可见，NAT 无法做端口转换，所以用 UDP（4500）封装 ESP 来穿越。", "t": "IPSec/VPN", "src": "新题"}, {"id": 16, "s": "一个 IPSec SA 由哪三元组唯一标识？", "o": [["A", "源端口、目的端口、协议号"], ["B", "源 IP、目的 IP、TTL"], ["C", "SPI、目的 IP、安全协议（AH/ESP）"], ["D", "VLAN ID、MAC、IP"]], "c": "C", "e": "SA 三元组 = 安全参数索引 SPI + 目的 IP + 安全协议类型。", "t": "IPSec/VPN", "src": "新题"}, {"id": 17, "s": "【多选】IPSec 可提供的安全服务包括？", "o": [["A", "防重放"], ["B", "数据源认证"], ["C", "数据完整性"], ["D", "数据机密性"]], "c": "ABCD", "e": "四项都是 IPSec 的设计目标（机密性靠 ESP，其余靠 AH/ESP 均可）。", "t": "IPSec/VPN", "src": "新题"}, {"id": 18, "s": "【多选】IKE 第一阶段的两种协商模式是？", "o": [["A", "主模式（Main Mode）"], ["B", "野蛮模式（Aggressive Mode）"], ["C", "隧道模式"], ["D", "快速模式（Quick Mode）"]], "c": "AB", "e": "**快速模式属于第二阶段**；隧道模式是 IPSec 的封装模式，不是 IKE 的协商模式。", "t": "IPSec/VPN", "src": "新题"}, {"id": 19, "s": "【多选】要在 IPSec 隧道上运行动态路由协议或组播，下列做法正确的有？", "o": [["A", "纯 IPSec 直接就能承载组播"], ["B", "使用 GRE over IPSec"], ["C", "GRE 负责承载组播/路由协议，IPSec 负责加密"], ["D", "改用 L2TP over IPSec"]], "c": "BC", "e": "纯 IPSec 只处理单播 IP 包，扛不了组播/广播，所以要先套 GRE。**「加密强度更高」与套不套 GRE 无关**。", "t": "IPSec/VPN", "src": "新题"}, {"id": 20, "s": "TCP 三次握手中，服务器返回的第二个报文的标志位是？", "o": [["A", "SYN"], ["B", "FIN"], ["C", "SYN+ACK"], ["D", "ACK"]], "c": "C", "e": "握手：SYN → SYN+ACK → ACK；挥手：FIN → ACK → FIN → ACK。", "t": "网络协议", "src": "新题"}, {"id": 21, "s": "TCP 连接中 TIME_WAIT 状态持续 2MSL 的作用是？", "o": [["A", "确保最后的 ACK 能到达，并让旧连接的报文在网络中消失"], ["B", "防止 IP 地址冲突"], ["C", "用于重传丢失的数据"], ["D", "加快数据传输"]], "c": "A", "e": "2MSL = 2 倍报文最大生存时间，保证对端收到最后的 ACK，同时让本次连接的残留报文过期。", "t": "网络协议", "src": "新题"}, {"id": 22, "s": "ARP 协议的作用是？", "o": [["A", "为客户端分配 IP 地址"], ["B", "把 IP 地址解析为 MAC 地址"], ["C", "把域名解析为 IP 地址"], ["D", "把 MAC 地址解析为 IP 地址"]], "c": "B", "e": "ARP：IP→MAC；RARP：MAC→IP；DNS：域名→IP；DHCP：分配 IP。", "t": "网络协议", "src": "新题"}, {"id": 23, "s": "ping 命令使用的协议是？", "o": [["A", "TCP"], ["B", "ICMP"], ["C", "IGMP"], ["D", "UDP"]], "c": "B", "e": "ping 发 ICMP Echo Request，收 Echo Reply。ICMP 属网络层。", "t": "网络协议", "src": "新题"}, {"id": 24, "s": "DHCP 客户端获取 IP 地址的四个报文顺序是？", "o": [["A", "Request → Offer → Discover → Ack"], ["B", "Discover → Offer → Request → Ack"], ["C", "Discover → Request → Offer → Ack"], ["D", "Offer → Discover → Ack → Request"]], "c": "B", "e": "记忆口诀 DORA：Discover / Offer / Request / Ack。", "t": "网络协议", "src": "新题"}, {"id": 25, "s": "DNS 查询中，本地 DNS 服务器代替客户端逐级向根、顶级、权威服务器发起查询，这种方式称为？", "o": [["A", "迭代查询"], ["B", "反向查询"], ["C", "递归查询"], ["D", "区域传送"]], "c": "A", "e": "**客户端→本地DNS 通常是递归**（你等着结果）；**本地DNS→根/顶级/权威 是迭代**（每次只告诉你下一步问谁）。", "t": "网络协议", "src": "新题"}, {"id": 26, "s": "VLAN 的主要作用是？", "o": [["A", "对数据加密"], ["B", "隔离广播域"], ["C", "提高链路带宽上限"], ["D", "扩大广播域"]], "c": "B", "e": "VLAN 在二层逻辑上划分广播域，缩小广播风暴范围。", "t": "网络协议", "src": "新题"}, {"id": 27, "s": "生成树协议（STP）的主要作用是？", "o": [["A", "地址转换"], ["B", "防止二层环路"], ["C", "实现负载均衡"], ["D", "三层路由选路"]], "c": "B", "e": "STP 通过阻塞冗余端口消除二层环路，防止广播风暴。", "t": "网络协议", "src": "新题"}, {"id": 28, "s": "【多选】TCP 保证可靠传输的机制包括？", "o": [["A", "序号与确认"], ["B", "滑动窗口流量控制"], ["C", "超时重传"], ["D", "路由重分发"]], "c": "ABC", "e": "路由重分发是路由协议之间的操作，与传输可靠性无关。", "t": "网络协议", "src": "新题"}, {"id": 29, "s": "【多选】下列属于网络层协议的有？", "o": [["A", "TCP"], ["B", "IP"], ["C", "IGMP"], ["D", "ICMP"]], "c": "BCD", "e": "TCP 是传输层。IP/ICMP/IGMP/ARP 都在网络层（ARP 教材常归网络层或链路层交界）。", "t": "网络协议", "src": "新题"}, {"id": 30, "s": "对称加密算法的主要缺点是？", "o": [["A", "不能加密大文件"], ["B", "密钥分发与管理困难"], ["C", "无法抵抗暴力破解"], ["D", "运算速度慢"]], "c": "B", "e": "对称加密快、适合大数据量，但 n 个用户两两通信需要 n(n-1)/2 个密钥，分发管理困难。", "t": "密码学", "src": "新题"}, {"id": 31, "s": "AES 算法的分组长度是？", "o": [["A", "128 位"], ["B", "64 位"], ["C", "256 位"], ["D", "192 位"]], "c": "A", "e": "**AES 分组固定 128 位**，密钥可选 128/192/256 位。DES 分组 64 位、有效密钥 56 位。", "t": "密码学", "src": "新题"}, {"id": 32, "s": "哈希函数不具备下列哪个特性？", "o": [["A", "抗碰撞"], ["B", "单向不可逆"], ["C", "输出长度固定"], ["D", "可逆还原出原文"]], "c": "D", "e": "哈希是单向的，**不可逆**——「可逆还原」是加密函数的特性。", "t": "密码学", "src": "新题"}, {"id": 33, "s": "数字签名使用谁的密钥签名、谁的密钥验证？", "o": [["A", "随机密钥签名、CA 验证"], ["B", "公钥签名、私钥验证"], ["C", "私钥签名、公钥验证"], ["D", "对称密钥签名、对称密钥验证"]], "c": "C", "e": "私钥签名（证明身份、不可否认），公钥验证（人人可验）。**签名不提供机密性**。", "t": "密码学", "src": "新题"}, {"id": 34, "s": "数字证书由谁签发？", "o": [["A", "用户自己"], ["B", "CA（证书颁发机构）"], ["C", "DNS 服务器"], ["D", "防火墙"]], "c": "B", "e": "CA 签发并用自己的私钥签名，验证时用 CA 的公钥验签。", "t": "密码学", "src": "新题"}, {"id": 35, "s": "HTTPS 采用的加密方式是？", "o": [["A", "非对称加密协商并传输对称密钥，再用对称加密传输数据"], ["B", "全程对称加密"], ["C", "只使用哈希"], ["D", "全程非对称加密"]], "c": "A", "e": "这就是「混合加密」：非对称解决密钥分发，对称解决速度。", "t": "密码学", "src": "新题"}, {"id": 36, "s": "DES 算法的有效密钥长度是？", "o": [["A", "56 位"], ["B", "128 位"], ["C", "64 位"], ["D", "32 位"]], "c": "A", "e": "DES 密钥 64 位中含 8 位奇偶校验位，**有效 56 位**——这是最常考的数字。", "t": "密码学", "src": "新题"}, {"id": 37, "s": "下列属于国产分组密码算法的是？", "o": [["A", "SM9"], ["B", "SM2"], ["C", "SM4"], ["D", "SM3"]], "c": "C", "e": "SM2=椭圆曲线公钥密码；SM3=哈希；SM4=分组密码；SM9=标识密码。", "t": "密码学", "src": "新题"}, {"id": 38, "s": "【多选】下列属于对称加密算法的有？", "o": [["A", "SM4"], ["B", "RSA"], ["C", "DES"], ["D", "AES"]], "c": "ACD", "e": "RSA 是非对称（公钥）算法。AES/DES/SM4 都是对称分组密码。", "t": "密码学", "src": "新题"}, {"id": 39, "s": "【多选】哈希函数可用于下列哪些场景？", "o": [["A", "数据完整性校验"], ["B", "口令存储"], ["C", "大文件加密传输"], ["D", "数字签名"]], "c": "ABD", "e": "哈希不可逆，**不能用于加密传输**——加密要用对称/非对称算法。", "t": "密码学", "src": "新题"}, {"id": 40, "s": "防火墙技术的发展顺序大致是？", "o": [["A", "应用代理 → 状态检测 → 包过滤"], ["B", "包过滤 → 状态检测 → 应用代理"], ["C", "状态检测 → 包过滤 → 应用代理"], ["D", "包过滤 → 应用代理 → 状态检测"]], "c": "D", "e": "四代：包过滤 → 应用代理 → 状态检测 → 下一代防火墙（NGFW）。", "t": "安全设备", "src": "新题"}, {"id": 41, "s": "DMZ 区的主要作用是？", "o": [["A", "放置对外提供服务、但需与内网隔离的服务器"], ["B", "存放对内网完全开放的服务器"], ["C", "作为备份机房"], ["D", "用于内网办公终端"]], "c": "A", "e": "DMZ 是「缓冲区」：对外服务器放这里，即使被攻破也不直接威胁内网。", "t": "安全设备", "src": "新题"}, {"id": 42, "s": "IDS 与 IPS 的主要区别是？", "o": [["A", "IDS 价格更贵"], ["B", "IPS 不能检测攻击"], ["C", "IDS 只能检测告警，IPS 可主动阻断"], ["D", "两者完全相同"]], "c": "C", "e": "IDS=被动检测（旁路）；IPS=串联在线，可实时阻断。", "t": "安全设备", "src": "新题"}, {"id": 43, "s": "Linux 中 chmod 755 file 的权限含义是？", "o": [["A", "所有者可读写执行，同组和其他用户可读执行"], ["B", "所有者只读，其他用户可写"], ["C", "无人可执行"], ["D", "所有用户都可读写执行"]], "c": "A", "e": "7=rwx、5=r-x。755 是 Web 目录/脚本最常见的权限。", "t": "Linux", "src": "新题"}, {"id": 44, "s": "Linux 系统日志默认存放的目录是？", "o": [["A", "/usr/bin"], ["B", "/var/log"], ["C", "/etc"], ["D", "/tmp"]], "c": "B", "e": "常见：/var/log/messages、/var/log/secure（登录认证）、/var/log/cron。", "t": "Linux", "src": "新题"}, {"id": 45, "s": "查看系统当前所有进程的命令是？", "o": [["A", "df -h"], ["B", "ls -l"], ["C", "free -m"], ["D", "ps aux"]], "c": "D", "e": "ps aux 看进程；df -h 看磁盘；free -m 看内存；ls -l 看文件。", "t": "Linux", "src": "新题"}, {"id": 46, "s": "应急响应 PDCERF 六阶段的正确顺序是？", "o": [["A", "检测 → 遏制 → 准备 → 恢复 → 根除 → 跟踪"], ["B", "检测 → 准备 → 根除 → 遏制 → 跟踪 → 恢复"], ["C", "准备 → 遏制 → 检测 → 恢复 → 根除 → 跟踪"], ["D", "准备 → 检测 → 遏制 → 根除 → 恢复 → 跟踪"]], "c": "D", "e": "PDCERF = Prepare / Detect / Contain / Eradicate / Recover / Follow-up。", "t": "应急响应", "src": "新题"}, {"id": 47, "s": "发现主机感染勒索病毒，第一步应该做什么？", "o": [["A", "重装系统"], ["B", "立即关机"], ["C", "直接删除可疑文件"], ["D", "断网隔离（拔网线/禁用网卡），保持开机"]], "c": "D", "e": "**先断网、不关机**：关机可能触发加密进程收尾、也会丢失内存证据。", "t": "应急响应", "src": "新题"}, {"id": 48, "s": "对运行中的重要服务器做现场取证，正确的做法是？", "o": [["A", "直接重装系统后取证"], ["B", "先提取内存等易失性数据，再考虑关机做镜像"], ["C", "立即拔掉电源"], ["D", "只截图即可"]], "c": "B", "e": "易失性数据（内存、网络连接、进程）关机即失，必须先取。", "t": "应急响应", "src": "新题"}, {"id": 49, "s": "数字取证中，易失性数据的采集顺序（从最易失到最不易失）是？", "o": [["A", "磁盘 → 内存 → 网络连接 → 寄存器缓存"], ["B", "网络连接 → 磁盘 → 内存 → 缓存"], ["C", "寄存器/缓存 → 内存 → 网络连接 → 磁盘"], ["D", "磁盘 → 网络连接 → 内存 → 缓存"]], "c": "C", "e": "依据 RFC 3227：越易失越先取。内存取证必须在关机前做。", "t": "应急响应", "src": "新题"}];
+let pool = [], idx = 0, right = 0, wrong = 0, roundWrong = [];
+const WRONG_KEY = 'ctf_wrong_2026';
+const EVER_KEY = 'ctf_ever_2026';
+let wrongSet = new Set(JSON.parse(localStorage.getItem(WRONG_KEY) || '[]'));
+let everSet = new Set(JSON.parse(localStorage.getItem(EVER_KEY) || '[]'));
+
+const $ = id => document.getElementById(id);
+const shuffle = a => { for (let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]];} return a; };
+const strip = s => s.replace(/<[^>]+>/g, '');
+
+// 每轮把选项顺序打乱，并重新计算正确字母 —— 防止记住"第几个选项"
+const LET = ['A','B','C','D'];
+function prep(c){
+  const arr = c.o.map(p => ({ text: p[1], ok: c.c.includes(p[0]) }));
+  shuffle(arr);
+  return {
+    id: c.id, s: c.s, e: c.e, src: c.src, t: c.t,
+    o: arr.map((x, i) => [LET[i], x.text]),
+    c: arr.map((x, i) => x.ok ? LET[i] : '').join('')
+  };
+}
+
+function start(onlyWrong){
+  const base = onlyWrong ? CARDS.filter(c => wrongSet.has(c.id)) : CARDS.slice();
+  if (!base.length){ alert('错题本是空的，先去刷一轮'); return; }
+  pool = shuffle(base).map(prep);
+  idx = 0; right = 0; wrong = 0; roundWrong = [];
+  render();
+}
+
+function render(){
+  const c = pool[idx] || null;
+  $('pb').style.width = (idx / pool.length * 100) + '%';
+  $('pos').textContent = (idx + 1) + ' / ' + pool.length;
+  $('sc').textContent = '正确 ' + right + ' · 错误 ' + wrong;
+  if (!c){ finish(); return; }
+
+  const isMulti = c.c.length > 1;
+  const picked = new Set();
+  let locked = false;
+
+  let h = '<div class="stem">' + c.s + '</div>';
+  c.o.forEach(([L, text]) => {
+    h += '<div class="opt" data-l="' + L + '"><span class="k">' + L + '</span><span>' + text + '</span></div>';
+  });
+  h += '<div class="ctl">';
+  if (isMulti) h += '<span style="align-self:center;color:var(--amber);font-size:14px">多选题：可选多个</span>';
+  h += '<button class="primary" id="sub">提交</button>';
+  h += '<button id="skip">跳过</button>';
+  h += '</div><div id="out"></div>';
+  h += '<div class="tagline">' + c.src + ' · ' + c.t + '　（键盘 1-4 选择，Enter 提交，→ 下一题）</div>';
+  $('stage').innerHTML = h;
+
+  const opts = [...document.querySelectorAll('.opt')];
+  opts.forEach(el => el.onclick = () => {
+    if (locked) return;
+    const L = el.dataset.l;
+    if (!isMulti){ opts.forEach(o => { o.classList.remove('sel'); picked.clear(); }); }
+    if (picked.has(L)) { picked.delete(L); el.classList.remove('sel'); }
+    else { picked.add(L); el.classList.add('sel'); }
+  });
+
+  function submit(){
+    if (locked) return;
+    if (!picked.size) return;
+    locked = true;
+    opts.forEach(el => {
+      const L = el.dataset.l;
+      el.classList.add('lock');
+      el.classList.remove('sel');
+      if (c.c.includes(L)) el.classList.add('ok');
+      if (picked.has(L) && !c.c.includes(L)) el.classList.add('no');
+    });
+    const ok = picked.size === c.c.length && [...picked].every(x => c.c.includes(x));
+    if (ok){ right++; wrongSet.delete(c.id); }
+    else {
+      wrong++;
+      wrongSet.add(c.id);
+      roundWrong.push(c);
+      everSet.add(c.id);
+      localStorage.setItem(EVER_KEY, JSON.stringify([...everSet]));
+    }
+    localStorage.setItem(WRONG_KEY, JSON.stringify([...wrongSet]));
+    $('sc').textContent = '正确 ' + right + ' · 错误 ' + wrong;
+    $('out').innerHTML =
+      '<div class="res ' + (ok ? 'good' : 'bad') + '">' +
+      (ok ? '✔ 正确' : '✘ 错误　正确答案：' + c.c) + '</div>' +
+      (c.e ? '<div class="exp">' + c.e + '</div>' : '') +
+      '<div class="ctl"><button class="primary" id="next">下一题 →</button>' +
+      '<button id="stop">结束</button></div>';
+    $('next').onclick = next;
+    $('stop').onclick = finish;
+    $('sub').disabled = true;
+    document.getElementById('out').scrollIntoView({block:'nearest'});
+  }
+
+  $('sub').onclick = submit;
+  $('skip').onclick = next;
+  document.onkeydown = e => {
+    if (e.key === 'Enter'){ locked ? next() : submit(); e.preventDefault(); }
+    else if (e.key === 'ArrowRight'){ next(); }
+    else if (/^[1-4]$/.test(e.key)){ const el = opts[+e.key - 1]; if (el) el.click(); }
+  };
+}
+
+function next(){ idx++; render(); }
+
+function exportRound(){
+  if (!roundWrong.length){ alert('本轮没有错题，不用导出'); return; }
+  let t = '本轮错题 ' + roundWrong.length + ' 道\n' + '='.repeat(40) + '\n\n';
+  roundWrong.forEach((c, i) => {
+    t += (i + 1) + '. ' + strip(c.s) + '\n';
+    c.o.forEach(p => { t += '    ' + p[0] + '. ' + strip(p[1]) + '\n'; });
+    t += '    正确答案：' + c.c + '　[' + c.src + ' · ' + c.t + ']\n\n';
+  });
+  const old = document.getElementById('expbox');
+  if (old) old.remove();
+  const ta = document.createElement('textarea');
+  ta.id = 'expbox';
+  ta.value = t;
+  ta.rows = 14;
+  ta.style.cssText = 'width:100%;margin-top:14px;font-family:Consolas,monospace;font-size:13px;' +
+    'background:#12151a;color:#cfd6e2;border:1px solid #2c313a;border-radius:8px;padding:10px';
+  document.querySelector('.done').appendChild(ta);
+  ta.focus(); ta.select();
+  if (navigator.clipboard && navigator.clipboard.writeText){
+    navigator.clipboard.writeText(t).catch(() => {});
+  } else { try { document.execCommand('copy'); } catch(e){} }
+}
+
+function finish(){
+  const total = right + wrong;
+  const pct = total ? Math.round(right / total * 100) : 0;
+  $('pb').style.width = '100%';
+  // 本轮错题清单
+  let wl = '';
+  if (roundWrong.length){
+    wl = '<div class="ln" style="margin-top:14px;color:#e0a94a">本轮错题（' + roundWrong.length + ' 道）：</div>' +
+         '<div class="ln" style="font-family:Consolas,monospace;font-size:13px;line-height:1.9">' +
+         roundWrong.map(c => c.s.replace(/<[^>]+>/g, '').slice(0, 46) + '　→ ' + c.c).join('<br>') +
+         '</div>';
+  }
+  $('stage').innerHTML =
+    '<div class="done"><h3>这一轮做完了</h3>' +
+    '<div class="big">' + pct + '%</div>' +
+    '<div class="ln">答对 ' + right + ' 题，答错 ' + wrong + ' 题，共 ' + total + ' 题</div>' +
+    '<div class="ln">错题本里现在有 ' + wrongSet.size + ' 题　·　累计错过 ' + everSet.size + ' 题</div>' +
+    wl +
+    '<div class="btns">' +
+    '<button class="primary" onclick="start(false)">再来一轮（打乱）</button>' +
+    '<button onclick="start(true)">只刷错题</button>' +
+    '<button onclick="exportRound()">导出本轮错题</button>' +
+    '<button onclick="localStorage.removeItem(\'' + WRONG_KEY + '\');wrongSet.clear();alert(\'错题本已清空\')">清空错题本</button>' +
+    '</div></div>';
+  document.onkeydown = null;
+}
+
+start(false);
+</script>
+</body>
+</html>

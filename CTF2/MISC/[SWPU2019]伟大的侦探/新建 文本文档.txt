@@ -1,0 +1,7 @@
+from Crypto.Util.number import *
+import base64
+import string
+s = "摂m墷m卪倕ⅲm仈Z"
+
+for c in s:
+    print(int(s)

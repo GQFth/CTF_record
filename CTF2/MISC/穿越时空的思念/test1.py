@@ -1,0 +1,2 @@
+s = "F029BD6F551139EEDEB8E45A175B0786"
+print(s.lower())

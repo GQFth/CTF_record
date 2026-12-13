@@ -1,0 +1,4 @@
+import base64
+s = "PD9waHANCkhleSBoZXksIHJlYWNoIHRoZSBoaWdoZXN0IGNpdHkgaW4gdGhlIHdvcmxkISBBY3R1YWxseSBJIGFtIGlrdW4hITsNCg0KTlNTQ1RGe2ExMmRjZjkxLTNhYTgtNGUwZS1hN2MyLThiNWYzZjdmOTI3Mn07DQoNCj8+"
+
+print(base64.b64decode(s))

@@ -1,0 +1,68 @@
+地址     | 机器码                | 汇编指令
+--------------------------------------------------
+0x404060 | 55                   | push rbp
+0x404061 | 4889e5               | mov rbp, rsp
+0x404064 | 4883ec30             | sub rsp, 0x30
+0x404068 | 48894d10             | mov qword ptr [rbp + 0x10], rcx   ; 保存 s
+0x40406c | 48895518             | mov qword ptr [rbp + 0x18], rdx   ; 保存 114514
+0x404070 | 4c894520             | mov qword ptr [rbp + 0x20], r8    ; 保存 a
+0x404074 | c745f800000000       | mov dword ptr [rbp - 8], 0
+0x40407b | eb4b                 | jmp 0x4040c8
+0x40407d | 8b4df8               | mov ecx, dword ptr [rbp - 8]
+0x404080 | baabaaaa2a           | mov edx, 0x2aaaaaab
+0x404085 | 89c8                 | mov eax, ecx
+0x404087 | f7ea                 | imul edx
+0x404089 | 89c8                 | mov eax, ecx
+0x40408b | c1f81f               | sar eax, 0x1f
+0x40408e | 29c2                 | sub edx, eax
+0x404090 | 89d0                 | mov eax, edx
+0x404092 | 01c0                 | add eax, eax
+0x404094 | 01d0                 | add eax, edx
+0x404096 | 01c0                 | add eax, eax
+0x404098 | 29c1                 | sub ecx, eax
+0x40409a | 89ca                 | mov edx, ecx
+0x40409c | 4863d2               | movsxd rdx, edx
+0x40409f | 488b4518             | mov rax, qword ptr [rbp + 0x18]
+0x4040a3 | 4801d0               | add rax, rdx
+0x4040a6 | 0fb610               | movzx edx, byte ptr [rax]
+0x4040a9 | 8b45f8               | mov eax, dword ptr [rbp - 8]
+0x4040ac | 4863c8               | movsxd rcx, eax
+0x4040af | 488b4510             | mov rax, qword ptr [rbp + 0x10]
+0x4040b3 | 4801c8               | add rax, rcx
+0x4040b6 | 0fb600               | movzx eax, byte ptr [rax]
+0x4040b9 | 31c2                 | xor edx, eax
+0x4040bb | 8b45f8               | mov eax, dword ptr [rbp - 8]
+0x4040be | 4898                 | cdqe 
+0x4040c0 | 885405d0             | mov byte ptr [rbp + rax - 0x30], dl
+0x4040c4 | 8345f801             | add dword ptr [rbp - 8], 1
+0x4040c8 | 837df818             | cmp dword ptr [rbp - 8], 0x18
+0x4040cc | 7eaf                 | jle 0x40407d
+0x4040ce | c745fc00000000       | mov dword ptr [rbp - 4], 0
+0x4040d5 | eb32                 | jmp 0x404109
+0x4040d7 | 8b45fc               | mov eax, dword ptr [rbp - 4]
+0x4040da | 4898                 | cdqe 
+0x4040dc | 0fb64405d0           | movzx eax, byte ptr [rbp + rax - 0x30]
+0x4040e1 | 0fbed0               | movsx edx, al
+0x4040e4 | 8b45fc               | mov eax, dword ptr [rbp - 4]
+0x4040e7 | 4898                 | cdqe 
+0x4040e9 | 488d0c8500000000     | lea rcx, [rax*4]
+0x4040f1 | 488b4520             | mov rax, qword ptr [rbp + 0x20]
+0x4040f5 | 4801c8               | add rax, rcx
+0x4040f8 | 8b00                 | mov eax, dword ptr [rax]
+0x4040fa | 39c2                 | cmp edx, eax
+0x4040fc | 7407                 | je 0x404105
+0x4040fe | b800000000           | mov eax, 0
+0x404103 | eb0f                 | jmp 0x404114
+0x404105 | 8345fc01             | add dword ptr [rbp - 4], 1
+0x404109 | 837dfc18             | cmp dword ptr [rbp - 4], 0x18
+0x40410d | 7ec8                 | jle 0x4040d7
+0x40410f | b801000000           | mov eax, 1
+0x404114 | 4883c430             | add rsp, 0x30
+0x404118 | 5d                   | pop rbp
+0x404119 | c3                   | ret 
+0x40411a | 90                   | nop 
+0x40411b | 90                   | nop 
+0x40411c | 90                   | nop 
+0x40411d | 90                   | nop 
+0x40411e | 90                   | nop 
+0x40411f | 90                   | nop 

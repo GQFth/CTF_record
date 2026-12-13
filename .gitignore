@@ -1,0 +1,44 @@
+# ==============================================================================
+# CTF_record 仓库忽略规则 (.gitignore)
+# ==============================================================================
+
+# 1. 个人隐私资料（严禁上传至公开/远程仓库）
+城院申请专项奖学金的资料/
+
+# 2. 超大靶机镜像、本地分析工具与临时解压缓存
+应急响应/
+tools/
+Hunter Lab/
+CTF2/MISC/一路到底/
+
+# 3. 内存转储、虚拟机磁盘与 IDA 大型数据库缓存
+*.dmp
+*.vmdk
+*.vmem
+*.E01
+*.i64
+*.id0
+*.id1
+*.id2
+*.nam
+*.til
+
+# 4. 超过 45MB 的大型题目附件（方括号需转义，避免触发 GitHub 单文件 100MB 限制）
+pwn/LibcSearcher-master.zip
+misc/\[蓝帽杯 2022 初赛\]计算机取证_1/计算机取证.zip
+misc/\[蓝帽杯\ 2022\ 初赛\]计算机取证_1/计算机取证.zip
+misc/陇剑杯_2021_内存分析_1/内存分析.7z
+reverse/\[LitCTF 2023\]For Aiur/Probe.exe
+reverse/\[LitCTF 2023\]For Aiur/Probe.zip
+
+# 5. 系统垃圾、编辑器缓存与 Python 编译产物
+DS_Store
+.DS_Store
+Thumbs.db
+__pycache__/
+*.pyc
+*.pyo
+.vscode/
+.idea/
+*.log
+*.tmp

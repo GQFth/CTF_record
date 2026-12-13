@@ -1,0 +1,1033 @@
+配置nat pool
+
+1.创建 NAT 地址池（对象）
+去顶部菜单 “对象” -> “地址簿”，点击 “+新建”。
+名称填 NAT-POOL，类型选 IPv4。
+成员类型选 IP范围，输入 223.20.23.1 到 223.20.23.6，点击“添加”后保存。
+(注：/29 网段包含 8 个 IP，去掉网络地址 .0 和广播地址 .7，可用范围是 .1 到 .6
+
+2.在源NAT中引用该地址池
+顶部菜单点击 “策略” -> “源NAT”，点击 “+ 新建”。
+源地址：选择 trust。
+目的地址：选择 Any。
+将地址转换为：
+勾选右侧的 指定IP。
+在下拉框中，选择你刚刚创建的 NAT-POOL。
+模式保持 动态端口。
+点击右下角 “确定” 保存
+
+3.安全策略：在“安全策略”中，有一条允许从 trust 域到 untrust 域流量通过的规则。
+4.路由：确保防火墙有一条指向外网的默认路由（0.0.0.0/0），下一跳为外网网关（如 20.23.1.2）
+
+
+配置 Router-ID
+网络 -> ospf
+找到默认的 trust-vr，点击 编辑。
+在基础配置页面找到 Router ID 输入框。
+填入表格中 Loopback1 的地址：10.0.0.254。
+
+配置 SSL 地址池 
+顶部菜单 “对象” -> 左侧点击 “地址簿”
+点击 “+ 新建”。
+名称：填 SSL-Pool。
+成员：选择 IP范围。
+起始 IP 填：192.168.10.1
+结束 IP 填：192.168.10.20 （表格要求可用数量为20）
+
+
+
+
+
+1.
+configure terminal
+ssh-server enable
+username USER-SSH privilege 15 password 0 123456  
+authentication line vty login local   确保了 SSH 登录走本地认证。
+enable password 0 enable
+write
+
+2.  
+monitor session 1 destination interface ethernet 1/0/18      配置目的端口
+ monitor session 1 source interface ethernet 1/0/23 both     把23端口的数据复制到18端口号
+
+3.  configure terminal
+interface ethernet 1/0/1-2
+port-group 2 mode active
+exit
+interface port-channel 2
+switchport mode trunk  
+exit
+
+(FW)
+登录 FW 的 Web 管理界面，进入 “网络 > 接口”。从“新建”按钮的下拉菜单里选择 “集聚接口”。给这个逻辑接口配置 IP 地址（按题表是 10.10.255.1/30），并将其放入 trust 安全域。
+
+第二步：把物理口加入集聚组
+回到接口列表，依次编辑连接 SW 的两个物理口（如 ethernet0/1 和 ethernet0/2）。在接口配置里找到 “接口组” 选项，从下拉菜单中选择刚刚创建的那个集聚接口。对两个物理口重复此操作，它们就成为了这个逻辑通道的成员\
+
+第三步：确认 LACP 模式
+部分 FW 的 Web 界面在集聚接口或成员口配置中会提供 LACP 模式选择。如果存在此选项，将 FW 侧模式设为 passive（被动）。因为 SW 已是 active，这样一端主动、一端被动，就能正常协商。如果界面没有模式选项，通常保持默认即可，SW 的主动报文会触发协商。
+
+4.   SW(config)# load-balance dst-src-mac
+SW(config)# interface ethernet 1/0/4-5
+SW(config-if-port-range)# port-group 1 mode 
+SW(config-if-port-range)# exit
+interface port-channel 1
+switchport mode trunk
+exit
+
+5.  
+interface port-channel 1
+switchport mode trunk allow-null
+switchport trunk allowed vlan 1001,1002
+vlan 999
+exit
+interface port-channel 1
+switchport trunk native vlan 999
+
+6.  
+aaa enable
+dot1x enable
+radius-server authentication host 192.168.100.200
+interface ethernet 1/0/10-11
+dot1x enable
+exit
+write
+
+
+7.  lldp enable
+SW(config)#interface range ethernet 1/0/4-5
+SW(config-if-range)#lldp enable
+SW(config-if-range)#lldp mode both
+SW(config-if-range)#exit
+(AC也一样)
+8.  
+SW(config)# anti-arpscan enable
+SW(config)# anti-arpscan port-based threshold 40
+SW(config)# anti-arpscan recovery enable
+SW(config)# anti-arpscan recovery time 1200
+SW(config)# interface port-channel 1
+SW(config-if-port-channel1)# anti-arpscan trust port
+SW(config-if-port-channel1)# exit
+SW(config)# write
+SW# show anti-arpscan          
+
+9.  创建VRF实例
+SW(config)# ip vrf internet
+SW(config-vrf)# exit
+SW(config)# interface vlan 23
+SW(config-if-vlan10)# ip vrf forwarding internet
+SW(config-if-vlan10)# ip address  20.23.1.2 255.255.255.252
+SW(config-if-vlan10)# exit
+ip route vrf internet 0.0.0.0 0.0.0.0 20.23.1.1      写 VRF 的路由
+SW(config)# write
+show ip vrf                    ! 查看VRF实例及绑定的接口
+
+
+10.  
+(二层隔离)
+isolate-port group 1 switchport interface ethernet 1/0/10-11
+(环路检测）
+sw(config)# loopback-detection interval-time 10 2
+sw(config)# loopback-detection control-recovery timeout 1800
+sw(config)# interface ethernet 1/0/10-11
+sw(config-if-port-range)# loopback-detection specified-vlan 40
+sw(config-if-port-range)# loopback-detection control shutdown
+sw(config-if-port-range)# exit
+sw(config)# write
+(防止私设DHCP服务器)
+sw(config)# ip dhcp snooping enable                   #全局启用DHCP Snooping
+sw(config)# interface ethernet 1/0/10-11            
+ip dhcp snooping action shutdown
+exit
+(ARP网关欺骗)
+interface ethernet 1/0/10-11
+arp-guard ip 192.168.40.1
+exit
+
+11.   
+配置 ACL 抓取流量
+sw(config)# ip access-list standard vlan31
+sw(config-std-nacl-vlan31)# permit 192.168.31.0 0.0.0.255
+sw(config-std-nacl-vlan31)# exit
+
+ 创建类图，调用刚才的 ACL
+sw(config)# class-map vlan31
+sw(config-classmap-cm-vlan31)# match access-group vlan31
+sw(config-classmap-cm-vlan31)# exit
+
+创建策略图，匹配类图，并强制修改下一跳
+sw(config)# policy-map pm-pbr
+sw(config-policymap-pm-pbr)# class vlan31
+sw(config-policymap-class-pm-pbr-cm-vlan31)# set ip next-hop 10.10.255.1
+sw(config-policymap-class-pm-pbr-cm-vlan31)# exit
+sw(config-policymap-pm-pbr)# exit
+
+!在 VLAN 31 用户接入的物理接口上应用（入方向）
+sw(config)# interface ethernet 1/0/8-9
+sw(config-if-port-range)# service-policy input vlan31
+sw(config-if-port-range)# exit
+sw(config)# write
+返回数据
+SW(config)#ip route 192.168.31.0 255.255.255.0 10.10.255.5      在 SW 上配置全局静态路由（如果未启用 VRF）
+
+SW(config)#ip route vrf internet 192.168.31.0 255.255.255.0 10.10.255.5   如果已启用 VRF
+sw# show running-config interface ethernet 1/0/8
+sw# show running-config interface ethernet 1/0/9
+
+12.
+ipv6 enable
+router-id 10.0.0.253
+router ipv6 ospf 1
+exit
+interface vlan 1001
+ipv6 enable
+ ipv6 router ospf area 0
+ipv6 ospf cost 10
+exit
+interface vlan 1002
+ipv6 enable
+ ipv6 router ospf area 0
+ipv6 ospf cost 100
+exit
+
+13.   
+ SW(config)# interface vlan 31
+SW(config-if-vlan31)# ipv6 nd ra-lifetime 7200          ! 设置生存期2小时
+SW(config-if-vlan31)# ipv6 nd managed-config-flag       ! 强制终端使用DHCPv6
+SW(config)# service dhcpv6                              ! 开启全局DHCPv6服务
+SW(config)# ipv6 dhcp pool vlan31                创建 DHCPv6 地址池
+SW(config-dhcp6-pool)# network-address 2001:da8:192:168:31:1::2 2001:da8:192:168:31:1::100
+SW(config-dhcp6-pool)# exit
+SW(config)# interface vlan 31
+SW(config-if-vlan31)# ipv6 dhcp server vlan31
+
+14.
+int vlan 140
+ipv6 enable
+no ipv6 nd suppress-ra
+no ipv6 nd managed-config-flag 
+
+15.   
+(FW)
+ 第一步：配置去 Internet 的默认路由
+菜单路径：网络 -> 路由 -> 目的路由
+点击“新建”。
+目的地址/掩码：填写 0.0.0.0 / 0
+下一跳：选择 网关
+网关 IP：填入 20.23.1.2 
+
+第二步配置 OSPF 进程与路由 ID
+在 OSPF 列表页面，点击上方的 “+ 新建”。
+进程 ID：填写 1。
+路由 ID：填写 10.0.0.254（使用 Loopback1 的地址）。
+网络（宣告网段）：点击下方的 + 号，将防火墙连接内网的接口网段宣告进 区域 0 (Area 0)（赛题中的 int0 通常是笔误，指 Area 0）：
+网络地址：10.10.255.0，子网掩码：255.255.255.252，区域 ID：0
+网络地址：10.10.255.4，子网掩码：255.255.255.252，区域 ID：0
+网络地址：10.0.0.254，子网掩码：255.255.255.255，区域 ID：0 (宣告 Loopback 地址，满足赛题“包含 loopback 地址”的要求)
+
+ 第四步：配置默认路由注入
+菜单路径：网络 -> 路由 -> OSPF -> 高级配置
+在 OSPF 的高级设置里，找到 “静态 路由”
+勾选启用。
+保存。
+
+配置接口 MD5 认证
+# 进入接口 ETH0/1
+interface ethernet0/1
+ ip ospf message-digest-key 1 md5 cisco123   # 设置MD5密钥，ID为1
+ ip ospf authentication message-digest       # 开启OSPF MD5认证
+ exit
+
+# 进入接口 ETH0/2
+interface ethernet0/2
+ ip ospf message-digest-key 1 md5 cisco123
+ ip ospf authentication message-digest
+ exit
+
+SW(config)# router ospf 1
+SW(config-router)# router-id 10.0.0.253
+SW(config-router)#network 10.10.255.0 0.0.0.3 area 0
+SW(config-router)#network 10.10.255.4 0.0.0.3 area 0
+SW(config-router)#network 10.10.255.8 0.0.0.3 area 0
+SW(config-router)#network 10.10.255.12 0.0.0.3 area 0
+SW(config-router)#network 192.168.30.0 0.0.0.255 area 0
+SW(config-router)#network 192.168.31.0 0.0.0.255 area 0
+SW(config-router)#network 192.168.40.0 0.0.0.255 area 0
+SW(config-router)#network 192.168.50.0 0.0.0.255 area 0
+SW(config-router)#network 10.0.0.253 0.0.0.0 area 0
+SW(config-router)#exit
+
+SW(config)#interface range vlan 21-22
+SW(config-if-range)#ip ospf authentication message-digest
+SW(config-if-range)#ip ospf message-digest-key 1 md5 skills2023
+SW(config-if-range)#exit
+SW(config)#interface range vlan 1001-1002
+SW(config-if-range)#ip ospf authentication message-digest
+SW(config-if-range)#ip ospf message-digest-key 1 md5 skills2023
+SW(config-if-range)#exit
+
+AC(config)# router ospf 1
+AC(config-router)# router-id 10.1.1.254
+AC(config-router)#network 10.10.255.8 0.0.0.3 area 0
+AC(config-router)#network 10.10.255.12 0.0.0.3 area 0
+AC(config-router)#network 192.168.60.0 0.0.0.255 area 0
+AC(config-router)#network 192.168.61.0 0.0.0.255 area 0
+AC(config-router)#network 10.1.1.254 0.0.0.0 area 0
+AC(config-router)#exit
+
+ AC(config)#interface range vlan 1001-1002
+AC(config-if-range)#ip ospf authentication message-digest
+AC(config-if-range)#ip ospf message-digest-key 1 md5 skills2023
+AC(config-if-range)#exit
+AC(config)#ip route 0.0.0.0 0.0.0.0 10.10.255.18
+
+16.
+(FW)
+网络 -> DHCP ，点击 新建 -> DHCP 服务器，按照以下参数填写：
+
+接口 / 安全域	Loopback1 (或 Trust 安全域)	         选中包含 10.0.0.254 地址的接口
+地址池范围  	192.168.31.10 - 192.168.31.100	           题目要求的地址池范围
+子网掩码     	255.255.255.0 (或 /24)	                 对应 VLAN 31 网段
+默认网关	        192.168.31.1	                                ⚠️千万别填防火墙的地址，填 SW 上 VLAN 31 的网关 IP
+DNS 服务器	8.8.8.8	                                          题目要求
+
+configure terminal
+service dhcp
+ip forward-protocol udp bootps
+SW(config)# interface vlan 31
+SW(config-if-vlan31)# ip helper-address 10.0.0.254
+SW(config-if-vlan31)# exit
+
+17.
+SW(config)# service dhcp
+! 排除 VLAN 10 的前20个地址
+SW(config)# ip dhcp excluded-address 172.16.10.1 172.16.10.20
+
+! 排除 VLAN 20 的前20个地址
+SW(config)# ip dhcp excluded-address 172.16.20.1 172.16.20.20
+SW(config)# ip dhcp pool wifi-vlan10
+SW(dhcp-wifi-vlan10-config)# network-address 172.16.10.0 255.255.255.0
+SW(dhcp-wifi-vlan10-config)# default-router 172.16.10.1
+SW(dhcp-wifi-vlan10-config)# dns-server 114.114.114.114
+SW(dhcp-wifi-vlan10-config)# lease 0 10 0      ! 租期为10小时0分0秒
+SW(dhcp-wifi-vlan10-config)# exit
+
+SW(config)# ip dhcp pool wifi-vlan20
+SW(dhcp-wifi-vlan20-config)# network-address 172.16.20.0 255.255.255.0
+SW(dhcp-wifi-vlan20-config)# default-router 172.16.20.1
+SW(dhcp-wifi-vlan20-config)# dns-server 114.114.114.114
+SW(dhcp-wifi-vlan20-config)# lease 0 10 0
+SW(dhcp-wifi-vlan20-config)# exit
+
+
+18.
+SW(config)# interface ethernet 1/0/11
+SW(config-if-ethernet1/0/11)# rate-violation all 30000
+SW(config-if-ethernet1/0/11)# rate-violation control shutdown recovery 300
+SW(config-if-ethernet1/0/11)# exit
+SW(config)# mtu 1600
+SW(config)# write
+SW# show running-config interface ethernet 1/0/11
+SW# show running-config | include mtu
+
+19.
+SW(config)# ip access-list extended acl-port10
+access-list 110 deny tcp any-source any-destination d-port 20     拒绝 FTP：FTP 使用 TCP 的 20（数据）和 21（控制）端口，需要在 ACL 中 deny 掉。
+access-list 110 deny tcp any-source any-destination d-port 21
+access-list 110 deny icmp any-source any-destination   8       拒绝外网 PING：PING 使用的是 ICMP 协议
+access-list 110 permit ip any-source any-destination                允许（放行）所有源 IP 到所有目的 IP 的 IP 报文。
+SW(config-ip-ext-nacl-acl-port10)# exit  
+
+SW(config)# interface ethernet 1/0/10    
+SW(config-if-ethernet1/0/10)# ip access-group acl-port10 in   ACL 必须绑定在端口 10 的入方向（in），这样才能在用户流量进入交换机时进行拦截。
+SW(config-if-ethernet1/0/10)# exit
+SW(config)# write
+
+20.
+sw(config)# ipv6 access-list extended acl-vlan30-out
+允许特定 /112 网段访问任何目的地
+sw(config-ipv6-ext-nacl-acl-vlan30-out)# permit 2001:da8:192:168:30:1:1::/112 any-destination
+
+拒绝 VLAN 30 大网段内的其他地址访问外网
+sw(config-ipv6-ext-nacl-acl-vlan30-out)# deny 2001:da8:192:168:30:1::/96 any-destination
+
+sw(config)# interface e1/0/6-7
+sw(config-if-port-range)# ipv6 access-group acl-vlan30-out in
+sw(config-if-port-range)# exit
+
+21.
+核心前提：接口已正确绑定安全域
+在开启管理服务前，需要确保：
+Trust 域接口（连接内网）已绑定到 trust 安全域。
+Untrust 域接口（连接外网）已绑定到 untrust 安全域。
+绑定操作在 “网络 > 接口” 中选择对应接口进行编辑，在“安全域”下拉框中指定。
+
+步骤一：配置 Trust 域接口（开启 PING、HTTP、Telnet、SNMP）
+导航至 “网络 > 接口”。
+找到属于 Trust 安全域的接口（如 ethernet0/3），点击右侧的 “编辑”按钮。
+在接口编辑页面中，找到 “开放管理服务” 或 “管理服务” 区域（部分版本可能在“高级配置”选项卡下）。
+勾选以下管理协议：
+PING   HTTP   Telnet   SNMP
+点击 “确定” 或 “保存” 使配置生效。
+
+步骤二：配置 Untrust 域接口（开启 PING、SSH、HTTPS）
+同样在 “网络 > 接口” 页面。
+找到属于 Untrust 安全域的接口（如 ethernet0/1），点击 “编辑”。
+在 “开放管理服务” 区域中，勾选：
+PING    SSH   HTTPS
+点击 “确定” 保存。
+
+22.
+安全策略放行（确保流量能出去）
+(如果之前没建，NAT 不会生效)
+顶部菜单点击 “策略” -> “安全策略”，点击 “+ 新建”。
+源区域：trust。
+目的区域：untrust。
+源地址 / 目的地址 / 服务：都选 Any。
+动作：选择 允许。
+日志：也可以在这里顺便勾选开启会话日志（如果有的话）。
+保存。
+
+第一步配置 Syslog 日志服务器
+主机名称： 志服务器的 IP 地址：192.168.100.10
+绑定方式：保持默认的 虚拟路由器。
+虚拟路由器： trust-vr。
+协议： UDP。
+端口：2000。
+日志类型：在下方的一堆复选框中，必须勾选 NAT日志
+
+第二步：WebUI 配置源 NAT 策略
+登录 WebUI，进入 “策略” -> “NAT” -> “源NAT”，点击“新建”。
+源地址：              选择总部内网用户地址条目（如 内网用户地址）。
+目的地址：           选择 Any（或留空代表访问所有外网）。
+将地址转换为：     勾选 指定IP，输入公网 IP：223.20.23.1。
+模式：                 动态端口(多对一转换)。
+Sticky：               勾选 启用（确保同一源 IP 固定映射）。
+更多配置：            切换到“更多配置”标签页，勾选 NAT日志：启用。
+点击“确定”保存策略。
+
+23.
+第一步：创建地址池与用户
+地址池：     进入 “对象 -> 地址簿”，新建 ssl-pool，IP 范围设置为 192.168.10.1 - 192.168.10.20（对应地址表中的 SSL Pool 规划）。
+用户： 进入 “对象 -> 用户 -> 本地用户”，新建用户 ABC2023，密码 ABC2023，并将其加入 SSL VPN 组。
+
+第二步：配置 SSL VPN 服务
+在 “网络 -> VPN -> SSL VPN” 页面点击“新建”。
+点击 “+ 新建”，按照以下参数配置：
+实例名称：自定义，如 VPN-VLAN30。
+服务端口：必须改成 4455。
+出接口：选择外网接口（如 ETH0/3）或安全域 untrust。
+地址池：下拉选择你之前建好的 SSL-Pool（192.168.10.1-20）。
+认证方式：选择 本地认证（Local）或 AAA（指向 local 服务器）。
+允许接入的用户/组：如果界面有这个选项，把刚才创建的 ssl-vpn 用户组或 ABC2023 用户选进去。
+找到 “隧道配置”  选项。
+在 “下发路由” 或 “允许访问的网段” 里，只添加一条：
+网络地址：192.168.30.0
+子网掩码：255.255.255.0
+
+第三步：配置安全策略
+进入 “策略 -> 安全策略”，点击“新建”。
+源区域：选择 untrust（或系统自动生成的 VPN 区域，如 SSLVPN）。
+目的区域：选择 trust。
+源地址：选择 SSL-Pool。
+目的地址：务必选择 192.168.30.0/24。（如果你还没在地址簿里建这个网段，先去“对象->地址簿”建一个）。
+服务：Any。
+动作：允许。保存。保存并将该策略移动到列表上方，确保优先匹配
+
+24.
+第一步：配置 Web 服务的端口映射（80）
+点击顶部菜单 “策略” -> “NAT” -> “目的NAT”。
+点击 “新建” -> “端口映射”。
+在弹出的配置页面填写：
+目的地址（原始）：填入公网 IP 223.20.23.2。
+服务：选择 HTTP。
+映射到地址：填入内网服务器 192.168.50.10。
+端口映射：填入 80。
+点击确定保存。
+
+再次点击 “新建” -> “端口映射”。
+填写参数：
+目的地址：223.20.23.2。
+服务：选择 RDP（或自定义 TCP 3389）。
+映射到地址：192.168.50.10。
+端口映射：填入 3389。
+点击确定保存。
+
+第三步：配置安全策略放行
+点击顶部菜单 “策略” -> “安全策略” -> “新建”。
+源安全域：untrust（外网）。
+源地址：Any。
+目的安全域：untrust。
+目的地址：223.20.23.2/32 （必须是公网 IP！不要填内网服务器 IP）
+服务：勾选 HTTP 和 RDP。
+动作：允许 (Permit)。
+保存并将策略移动到列表靠上的位置。
+
+25.
+第一步：创建本地认证用户
+点击顶部菜单 “对象” -> “用户” -> “本地用户”。
+点击“新建”，输入用户名 web2023，密码 web2023，确认密码。
+点击保存。
+
+第二步：配置 Web 认证全局参数
+点击左侧菜单 “Web认证”（在 802.1X 下方）。
+勾选顶部 Web认证：启用。
+基本配置 中：
+认证方式：必须勾选 HTTPS（题目要求使用 HTTPS 方式）。
+所有接口：选择 默认开启认证服务。
+用户登录 中：
+同一用户：勾选 只允许在一个客户端登录。
+某用户已登录：勾选 踢出已登录用户。
+认证模式（口令认证）中：
+勾选 空闲超时时间，填入 30 分钟（题目要求超时 30 分钟）。
+点击页面下方的 应用 按钮
+
+第三步：配置安全策略放行
+点击顶部菜单 “策略” -> “安全策略” -> “新建”。
+填写参数：
+名称：web（自定义）。
+源安全域：trust；源地址：销售部门网段 192.168.31.0/24。
+目的安全域：untrust；目的地址：any。
+服务：any。
+动作：允许 (Permit)。
+点击确定保存，并确保这条策略处于启用状态且排在拒绝策略的上方
+
+26.
+第一步：配置 P2P 流量限制（≤100M）
+进入 “策略” -> “iQoS” -> “策略”，点击“新建”。
+匹配条件：源域 trust，目的域 untrust。在“应用”中选择 P2P 类软件（如 BT、迅雷等）。
+流控动作：管道带宽填 100000 Kbps，限制类型选择 “不限制”（限制总带宽）。
+
+第二步：配置 HTTP 流量限制（≤50M）
+再次新建管道。
+匹配条件：源域 trust，目的域 untrust，服务选择 HTTP。
+流控动作：管道带宽填 50000 Kbps，限制类型选择 “不限制
+
+第三步：配置每用户带宽限制（下载 4M / 上传 2M）
+再次新建管道，名称可自定义（如 per-user）。
+匹配条件：源域 trust，目的域 untrust，服务和应用均选 any。
+正向（上传）：管道带宽填 200000 。限制类型勾选“限每IP”，最小/最大带宽填 100 / 2000。
+反向（下载）：管道带宽填 200000 。限制类型勾选“限每IP”，最小/最大带宽填 100 / 4000
+
+第四步：全局启用与接口应用
+进入 “策略” -> “iQoS” -> “配置”。
+勾选 开启iQoS。
+勾选 第一层流控：启用NAT IP匹配 和 第二层流控：启用NAT IP匹配（确保限速针对内网真实 IP 生效）。
+点击 应用，提示“操作成功”即可。
+点击右上角 保存
+
+27.
+财务部门的网段对应的是 VLAN 40（网段为 192.168.40.0/24，接口在 ETH1/0/10-11
+第一步：新建拒绝安全策略
+登录防火墙 WebUI，点击顶部菜单 “策略” -> “安全策略”。
+点击 “新建”。
+按照以下参数填写：
+名称：vlan40。
+源安全域：trust。
+源地址：选择或输入财务部门网段 192.168.40.0/24。
+目的安全域：untrust。
+目的地址：any。
+服务：any。
+动作：拒绝 (Deny)
+
+第二步：调整策略优先级
+将这条“拒绝财务部门上网”的策略，移动到列表的最上方
+
+28.
+第一步：配置 P1 提议（IKE 阶段 1）
+进入 “网络” -> “IPsec VPN”，点击顶部的 P1 提议 标签页。
+点击“新建”，填入：
+名称：P1（自定义）。
+认证方式：Pre-share（预共享密钥）。
+验证算法：选 MD5。
+加密算法：选 3DES。
+DH 组：选 Group1。
+
+第二步：配置 P2 提议（IKE 阶段 2）
+点击顶部的 P2 提议 标签页。
+如果系统没有预置，点击“新建”：
+安全协议：ESP。
+加密算法：3DES。
+哈希算法：MD5。
+(注：系统若已有 esp-md5-3des-g2 可直接使用，无需新建)。
+
+第三步：配置 VPN 对端
+点击顶部的 VPN 对端列表 标签页，点击“新建”。
+填写参数：
+名称：bc-peer。
+接口：选择外网接口 ethernet0/3。
+对端 IP 地址：填入 223.20.23.9。
+提议 1：选择刚创建的 P1。
+预共享密钥：填入 ***2023。
+
+第四步：配置 IKE VPN 隧道与隧道路由
+点击顶部的 IKE VPN列表，点击“新建”。
+基本配置：
+名称：fw-to-bc-vpn。
+模式：tunnel。
+对端选项：选择 bc-peer。
+P2 提议：选择 esp-md5-3des-g2（或你刚建的 ESP-3DES/MD5 提议）。
+高级配置（核心！）：
+找到 隧道路由，点击右侧的 选择 按钮。
+添加本地子网 192.168.31.0/24（总公司销售部）。
+添加对端子网 192.168.60.0/24（分公司销售部）。
+勾选 自动连接。
+
+第五步：配置备份路由（实现“专线故障才走VPN”）
+路径：网络 -> 路由 -> 目的路由
+点击新建：
+目的地址：192.168.60.0，子网掩码：255.255.255.0
+下一跳：选择 网关，填入 223.20.23.9 或下一跳：**接口**，接口选 tunnel4
+优先权：改为 100 
+保存。
+
+第6步：配置安全策略放行
+路径：策略 -> 安全策略
+放行内网互访：源域 trust，目的域 untrust；源地址 192.168.31.0/24，目的地址 192.168.60.0/24；动作：允许。
+放行 VPN 协商流量（如未自动放行）：源域 untrust，目的域 untrust；服务允许 UDP 500、UDP 4500、ESP 协议；动作：允许
+ （VPN 协商放行）
+- 源安全域：untrust，源地址：223.20.23.9
+- 目的安全域：Local，目的地址：FW 外网口 20.23.1.1
+- 服务：IKE、ESP，动作：允许
+
+29.
+第一步：确认外网接口配置
+进入 “网络配置” -> “配置IP地址”。
+确认外网接口 eth3 已正确配置公网 IP 223.20.23.9/29（掩码 255.255.255.248），且接口状态为 UP。
+
+第二步：配置默认路由
+进入 “网络配置” -> “静态路由”，点击“新增”。
+目的网段：填 0.0.0.0/0。
+网关：填入外网运营商或对端提供的网关 IP（如 223.20.23.10）。
+物理接口：选择 eth3，点击确定保存
+
+第三步：配置安全策略（放行流量）
+进入 “防火墙” -> “安全策略”，点击“新增”。
+规则名称：lan-to-wan（自定义）。
+源地址/目的地址：均选 全部。
+动作：勾选 允许。
+保存并确保状态为启用（优先级最高）。
+
+第四步：配置 NAT 代理（核心！）
+进入 “防火墙” -> “NAT规则” -> “内网代理”，点击“新增”。
+规则名称：snat-to-internet。
+流量方向：从 eth2（内网口） 到 eth3（外网口）。
+内部源地址：填入分公司内网网段 192.168.60.0/24。
+目的地址：选 0.0.0.0/0（全部）。
+转换后源地址：勾选 外网口地址（或 eth3端口地址）。
+状态勾选 启用，点击确定并保存全局。
+
+30
+第一步：配置 PPTP 服务与地址池
+进入 “网络配置” -> “PPTP/L2TP”。
+将 PPTP 状态 设为 启用。
+认证方式 勾选 VPN用户本地认证。
+在“PPTP IP池”区域点击新增：
+网关：填入 192.168.10.129。
+起始IP：填入 192.168.10.130。
+结束IP：填入 192.168.10.138（对应规划表 /26 网段的 10 个可用地址）
+
+第二步：配置本地用户（受设备限制）
+正常逻辑下，需去“系统对象/用户管理”创建用户 GS01，密码 GS0123。
+本设备限制：经排查，当前 DCBC-NetLog 的 WebUI 没有独立的“本地 VPN 用户”菜单，其认证体系依赖外部 RADIUS/AD 服务器。在实验报告中需注明此设备限制
+
+第三步：配置安全策略放行 VPN 流量
+进入 “防火墙” -> “安全策略”，点击“新增”。
+填写参数：
+规则名称：allow-pptp-to-lan。
+源地址：填入 PPTP 地址池范围 192.168.10.130-192.168.10.138。
+目的地址：填入 AC 下挂的内网网段（如 192.168.60.0/24）。
+服务：ALL。
+动作：允许。
+保存并确保策略处于启用状态，且优先级较高。
+
+31.
+第一步：配置端口映射（目的 NAT）
+点击左侧菜单 “防火墙” -> “NAT规则” -> “端口映射”，点击“新增”。
+按照以下参数填写：
+规则名称：map-attack-platform。
+外网口：选择 eth3。
+对外映射地址：选择 “外网口地址”。
+协议号：选择 TCP。
+内部地址：填入 192.168.100.10。
+内部端口：填入 8080。
+对外映射端口：填入 8080。
+状态：勾选 启用
+
+第二步：自定义 TCP 8080 服务
+点击左侧 “系统对象” -> “网络服务”（或通过页面底部的快速链接进入）。
+点击“新增”，填写：
+名称：TCP_8080。
+协议：选 TCP。
+服务配置：在框内输入 8080
+
+第三步：配置安全策略放行
+点击左侧 “防火墙” -> “安全策略”，点击“新增”。
+填写参数：
+规则名称：allow-wan-to-platform。
+源地址：全部（允许所有外网用户）。
+目的地址：填入 192.168.100.10（内部真实 IP）。
+服务：选择刚创建的 TCP_8080。
+动作：勾选 允许。
+状态：勾选 启用。
+
+32.
+第一步：创建自定义 URL 库
+点击左侧菜单 系统对象 -> URL库（或在策略配置页点击快捷链接）。
+切换到 自定义URL库 标签页，点击新增。
+名称填 skillchina，URL 填入 www.skillchina.com，保存
+
+第二步：创建时间计划
+点击左侧菜单 系统对象 -> 时间计划。
+点击新增，名称填 work-time。
+时间设置为 周一至周五的 08:00 - 18:00，保存。
+
+第三步：配置应用控制策略
+点击左侧菜单 防火墙 -> 应用控制策略，点击“新增”。
+基础配置：名称填 deny-skillchina，状态设为“启用”。
+策略配置：
+勾选左侧的 自定义URL库，展开并勾选 www.skillchina.com。
+在右侧列表上方，将 批量操作 动作选为 拒绝。
+将列表中的 生效时间 选为刚才创建的 work-time。
+适用用户组：
+切换到“适用用户组”标签。
+用户类型选择 IP，内部地址填入 192.168.0.0/16（代表所有分公司内网用户）
+确认策略列表中的 deny-skillchina 状态为“启用”，点击网页右上角的 保存 按钮
+
+33.
+第一步：创建关键字组
+点击左侧菜单 系统对象 -> 关键字组（或点击页面底部的 [关键字组] 快捷链接）。
+点击 新增，名称可自定义（如 forbidden-words）。
+在关键字内容框中填入 暴力 和 赌博（一行一个），保存
+
+第二步：配置应用控制策略
+点击左侧菜单 防火墙 -> 应用控制策略，点击 新增。
+基础配置：名称填 keyword-filter，状态设为“启用”。
+策略配置 标签页：
+在左侧展开 关键字过滤，勾选 网页内容（并选中刚才创建的关键字组）。
+在右侧列表中，确保动作选为 拒绝，生效时间保持 全天。
+务必在最右侧勾选 选定 框，否则策略不生效。
+适用用户组 标签页：
+用户类型选择 IP，在地址框中填入 192.168.0.0/16（代表所有分公司内网用户）
+在策略列表中确认 keyword-filter 状态为“启用”，点击网页右上角的 保存 按钮。
+
+34.
+第一步：配置认证参数
+进入 流量管理 -> 认证选项 -> 认证参数。
+将 认证方式 勾选为 HTTP（端口 80）。
+点击确定保存。
+
+
+第二步：创建本地认证用户
+进入 流量管理 -> 组织管理 -> 组织结构，点击“新增用户”。
+填写参数：
+用户名：web2023
+用户类型：必须勾选 认证用户。
+认证方式：选择 本地认证。
+密码/确认密码：输入 web2023。
+绑定检查：选择 无绑定（无线用户 IP 不固定）
+
+第三步：配置认证策略
+进入 流量管理 -> 认证策略，点击“新增”。
+填写参数：
+名称：wifi-auth
+IP 地址：填入分公司无线用户网段（如 192.168.0.0/16）。
+认证类型：勾选 需要认证。
+认证方式：勾选 密码认证。
+首选认证服务器：选择 本地服务器。
+状态：勾选 启用
+
+35.
+第一步：新建 DOS/DDOS 防护策略
+进入 防火墙 -> DOS/DDOS防护，点击 新增。
+名称：填 内网DOS防护。
+攻击源区域：选择 L2-LAN
+
+第二步：配置防护范围与动作
+找到 “目的IP”（带红色星号必填），点击“选择IP组”，勾选系统自带的 全部地址 并确定。
+在底部的 “检测攻击后的动作” 中，同时勾选 记录日志 和 阻断。
+状态 勾选 启用
+
+第三步：全面开启各项防护（核心）
+ARP洪水攻击防护：勾选 启用。
+扫描防护：勾选 IP地址扫描防护 和 端口扫描防护。
+DOS/DDOS攻击防护：点开“请选择防护类型”，把里面的 ICMP洪水、UDP洪水、SYN洪水、DNS洪水 等全部勾选。
+基于数据包攻击：点开“请选择防护类型”，把里面的 TearDrop、LAND、WinNuke、Smurf、Ping of Death 等全部勾选。
+异常报文侦测：点开“IP协议报文选项”和“TCP协议报文选项”，把里面的选项全部勾选。
+(各防护阈值保持默认即可)
+点击页面的 确定 保存策略。回到列表页确认状态为“启用”，最后点击网页右上角的 保存
+
+36.
+第一步：配置 NAT64 代理上网规则
+点击左侧菜单 防火墙 -> NAT规则 -> Nat64。
+点击 IPv6 to IPv4 代理上网 标签页，点击 新增。
+按照以下参数填写：
+规则名称：nat64-ipv6-to-ipv4
+流量方向：从内网接口 eth2 到外网接口 eth3。
+内部源地址：全部。
+目的地址：全部。
+服务：ALL。
+转换后源IPv4地址：勾选 外网口地址（复用 223.20.23.9）。
+状态：勾选 启用。
+点击确定保存。
+
+第二步：配置安全策略（可选但建议）
+进入 防火墙 -> 安全策略，新增规则。
+源地址：全部，目的地址选 全部，动作为允许，并启用。
+点击网页右上角的 保存 按钮
+
+37.
+第一步：配置 IPv6 端口映射
+进入 防火墙 -> NAT规则 -> 端口映射，点击 新增。
+按照以下参数填写：
+规则名称：ipv6-web-platform。
+外网口：选择 eth3。
+内部地址：填入攻防平台 IPv6 地址 2001:DA8:192:168:100::10。
+对外映射地址：勾选【外网口地址】
+协议号： TCP。
+内部端口 / 对外映射端口：均填入 80。
+状态：勾选 启用
+
+第二步：配置安全策略放行
+进入 防火墙 -> 安全策略，点击 新增。
+填写参数：
+规则名称：allow-ipv6-web。
+源地址：选择 全部（外网所有 IPv6 用户）。
+目的地址：填入攻防平台 IPv6 地址 2001:DA8:192:168:100::10。
+服务：选择 TCP_80（若没有，可点击快速链接新建）。/HTTP
+动作：允许。
+状态：勾选 启用。
+点击确定并确保该策略排在拒绝策略的上方
+
+38.
+第一步：进入防病毒模块
+点击左侧菜单 病毒防护。
+点击子菜单 防病毒策略，进入列表页面点击 新增。
+
+第二步：配置策略参数
+名称：填入 virus-protect（自定义）。
+策略方向/源地址/目的地址：保持默认的 ALL 或 全部（监控所有流量）。
+协议的流量：勾选 HTTP杀毒、FTP杀毒、POP3、SMTP。
+文件类型杀毒：在中间的文本框中，一行输入一个，填入 exe、rar、bat。
+检测攻击后的动作：同时勾选 记录日志 和 阻断。
+状态：勾选 启用。
+
+第三步：保存并生效
+点击右上角的 确定 保存。回到策略列表，确认该策略的状态为“启用”，最后点击网页右上角的 保存 按钮
+
+39.
+第一步：进入 Syslog 配置页面
+登录 WAF 管理界面。
+在左侧菜单栏点击 日志系统 -> Syslog配置。
+
+第二步：配置服务器与日志类型
+勾选顶部的 启用 开关。
+Syslog服务器IP：在第一栏输入 192.168.100.6。
+Syslog服务器端口：在第一栏输入 514（后两栏可留空）。
+日志类型：在选项中勾选 攻击日志、访问日志、防篡改日志。
+
+第三步：保存生效
+点击页面右下角的 保存 按钮。
+当界面右下角弹出绿色的 “操作成功” 提示时，说明配置已生效
+
+40.
+第一步：进入 Web 防护策略
+登录 WAF 管理界面，点击左侧 应用安全防护 -> Web防护策略。
+在列表中找到 防止缓冲区域溢出攻击 策略，点击 编辑。
+
+第二步：编辑 HTTP 协议校验规则
+在策略配置页面，找到 HTTP协议校验规则。
+下拉选择 专家规则（或点击“编辑”进入具体的规则列表，如 HttpConformity_106）。
+
+第三步：修改请求体长度并设置动作
+在专家规则参数列表中，找到：
+第 14 项 消息体实际长度：将数值修改为 256。
+第 15 项 Content-Length最大值：将数值修改为 256。
+将这两项的 处理动作 从“继续”改为 阻断（或 拦截）。
+点击保存，保存该规则。
+
+41.
+第一步：配置爬虫防护规则
+登录 WAF 管理界面，点击左侧 应用安全防护 -> Web防护规则 -> 爬虫防护规则。
+点击 新增，在弹出的配置框中：
+名称：填 http爬虫1。
+点击 增加 +，在条目中填入 URL：www.2023skills.com。
+处理动作：选择 封禁。
+封禁时间：填入 3600 秒。
+点击保存，确认规则已在列表中生效
+
+第二步：绑定 Web 防护策略
+点击左侧 应用安全防护 -> Web防护策略。
+找到你刚才创建或对应的策略（名称为 http爬虫1），点击 编辑。
+在 Web防护规则配置 区域，找到 爬虫防护规则 的下拉框。
+选中刚才配置好的 URL 规则。
+确保页面顶部的 启用 已打钩，点击右下角的 保存。
+
+42.
+第一步：配置防盗链规则
+登录 WAF 管理界面，点击左侧 应用安全防护 -> Web防护规则 -> 防盗链规则。
+点击 新增（或先建立规则再点增加），填写以下参数：
+规则名称：http盗链2023（自定义）。
+保护URL：填入 www.2023skills.com。
+检测方式：下拉选择 Referer + Cookie。
+处理动作：选择 阻断。
+日志：勾选 开启。
+启用：勾选 是。
+点击确定/保存，将规则加入列表。
+
+第二步：配置 Web 防护策略并绑定规则
+点击左侧 应用安全防护 -> Web防护策略，点击 新增。
+填写参数：
+策略名称：http盗链。
+服务器：选择 nei 或 server。
+优先级：填 10。
+启用：打钩。
+往下滑到 Web防护规则配置 区域，找到 防盗链规则。
+在下拉菜单中，选中你刚才创建的 http盗链2023。
+点击右下角的 保存
+
+43.
+第一步：进入 IDP/IPS 防护模块
+登录 WAF 管理界面，点击左侧 应用安全防护 -> IDP防护策略（或 IPS 模块）。
+点击 新增，进入策略配置页面。
+
+第二步：配置基本信息与动作
+服务器：选择受保护的内网区域（如 nei 或 server）。
+防护等级：下拉选择 高（即最高级别）。
+处理动作：下拉选择 阻断。
+日志：勾选 日志，确保记录攻击行为。
+
+第三步：启用全部防护规则
+
+在页面下方的 IDP防护规则配置 区域。
+勾选列表左上角的 全选 复选框，确保 WEB、木马蠕虫、拒绝服务攻击等所有防护规则全部处于启用状态。
+点击右下角的 保存。
+
+第四步：确认生效
+回到策略列表，确认该策略的 启用 开关为绿色（已启用），且处理动作显示为“阻断
+
+44.
+第一步：进入 DDoS 防护模块
+登录 WAF 管理界面，点击左侧 应用安全防护 -> DDOS防护策略。
+点击右上角的 增加 + 或 新增 按钮。
+
+第二步：配置策略基本信息
+名称：填入 ddos1（自定义）。
+服务器：保持默认的“空”（代表对所有目标生效）。
+日志：勾选 日志 复选框。
+启用：勾选 启用 复选框。
+
+第三步：设置高级防护等级
+找到 防护等级 滑块。
+将滑块向右拖动，直接拖到 高级 档位（或者点击“高级”文字）。
+此时下方 TCP attack 和 HTTP attack 中的所有子项（如 Land、SYN Flood、HTTP Get Flood 等）都会自动变为“高级”。
+
+第四步：保存生效
+点击右下角的 保存 按钮，回到列表页面确认该策略已处于绿色“启用”状态
+
+45.
+第一步：新建 Web 防护策略
+登录 WAF 管理界面，点击左侧 应用安全防护 -> Web防护策略。
+点击 增加 + 或 新增。
+策略名称：填入 web_p。
+服务器：选择内部服务器（如 server）。
+访问日志：下拉选择 开启。
+优先级：填入 11（或未占用的数字），并勾选 启用。
+
+第二步：配置多项防护规则（核心）
+在页面下方的 Web防护规则配置 区域，依次进行如下配置：
+扫描防护规则：下拉选择 增强规则。
+HTTP协议校验规则：下拉选择 专家规则。
+特征防护规则：下拉选择 专家规则。
+爬虫防护规则：下拉选择 http爬虫1（已开启爬虫防护）。
+防盗链规则：下拉选择 http盗链...（已开启防盗链）。
+敏感信息检测规则：下拉选择 通用规则（或相应的检测规则）。
+
+第三步：保存生效
+点击右下角的 保存 按钮。回到策略列表，确认 web_p 策略的 访问日志 显示为 开启，且 启用 开关为绿色状态。
+
+46.
+开启 DHCP 服务并配置地址池
+AC(config)# service dhcp
+AC(config)# ip dhcp pool AP_MANAGE
+AC(dhcp-AP_MANAGE-config)# network-address 172.16.100.0 255.255.255.0
+AC(dhcp-AP_MANAGE-config)# default-router 172.16.100.1
+
+AC(dhcp-AP_MANAGE-config)# option 43 ip 10.1.1.254
+AC(dhcp-AP_MANAGE-config)# exit
+
+47.
+AC(config)# wireless
+AC(config-wireless)# network 1
+AC(config-network)# ssid SKILL-WIFI
+AC(config-network)# vlan 10
+AC(config-network)# security mode wpa-personal
+AC(config-network)# wpa key 12345678
+AC(config-network)# station-isolation
+AC(config-network)# exit
+AC(config-wireless)# exit
+AC(config)# write
+
+48
+第一步：配置 NETWORK 2 基础信息
+AC(config)# wireless
+AC(config-wireless)# network 2
+AC(config-network)# ssid GUEST
+AC(config-network)# vlan 20
+AC(config-network)# hide-ssid
+AC(config-network)# exit
+AC(config-wireless)# exit
+
+第二步：配置内置 Portal 与本地认证
+AC(config)# captive-portal
+AC(config-cp)# enable
+AC(config-cp)# authentication-type internal
+
+第三步：创建本地认证用户
+AC(config-cp)# user xxx
+AC(config-cp-local-user)# password test2023
+AC(config-cp-local-user)# exit
+
+第四步：绑定 Portal 实例到无线网络
+AC(config-cp)# configuration 1
+AC(config-cp-instance)# interface ws-network 2
+AC(config-cp-instance)# exit
+AC(config-cp)# exit
+AC(config)# write
+
+49
+第一步：进入无线配置与 AP Profile 视图
+AC# configure terminal
+AC(config)# wireless
+AC(config-wireless)# ap profile 1
+
+第二步：开启 5G 射频并指定物理模式（关键前置条件）
+AC(config-ap-profile)# radio 2
+AC(config-ap-profile-radio)# mode a-n
+AC(config-ap-profile-radio)# exit
+进入 radio 2（5G 射频）视图，配置 mode a-n 激活 5G 射频，确保模板工作模式变为 dual-4（双频）
+
+第三步：开启 5G 优先并设置信号门限
+AC(config-ap-profile)# band-select enable
+AC(config-ap-profile)# band-select client-Rssi 40
+
+第四步：下发配置并保存
+AC(config-ap-profile)# band-select download
+AC(config-ap-profile)# exit
+AC(config-wireless)# exit
+AC(config)# write
+
+50
+第二步：配置 GUEST 用户数限制
+AC# configure terminal
+AC(config)# wireless
+AC(config-wireless)# network 2
+第二步：配置 GUEST 用户数限制
+AC(config-network)# max-clients 50
+
+第三步：配置 GUEST 网络流控
+AC(config-network)# client-qos bandwidth-limit up 1024
+AC(config-network)# client-qos bandwidth-limit down 2048
+AC(config-network)# exit
+AC(config-wireless)# exit
+AC(config)# write

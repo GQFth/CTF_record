@@ -1,0 +1,363 @@
+<!DOCTYPE html>
+
+<html lang="zh-CN">
+
+<head>
+
+<meta charset="UTF-8">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>模拟恋爱日常</title>
+
+<style>
+
+*{margin:0;padding:0;box-sizing:border-box;font-family:"微软雅黑",sans-serif;}
+
+body{
+
+background: #ffe8ee;
+
+min-height: 100vh;
+
+display: flex;
+
+justify-content: center;
+
+padding: 20px 10px;
+
+}
+
+.love-box{
+
+width: 100%;
+
+max-width: 420px;
+
+background: #fff;
+
+border-radius: 20px;
+
+padding: 25px;
+
+box-shadow: 0 0 20px #ffc8d8;
+
+}
+
+.title{
+
+text-align: center;
+
+color: #ff6b8b;
+
+font-size: 22px;
+
+margin-bottom: 20px;
+
+font-weight: bold;
+
+}
+
+.chat-area{
+
+height: 300px;
+
+border: 1px solid #ffd6e0;
+
+border-radius: 15px;
+
+padding: 15px;
+
+overflow-y: auto;
+
+margin-bottom: 15px;
+
+background: #fff9fb;
+
+}
+
+.msg{
+
+margin: 10px 0;
+
+line-height: 1.6;
+
+}
+
+.me{
+
+text-align: right;
+
+}
+
+.me span{
+
+display: inline-block;
+
+background: #ff6b8b;
+
+color: #fff;
+
+padding: 8px 12px;
+
+border-radius: 12px 12px 2px 12px;
+
+max-width: 75%;
+
+}
+
+.ta{
+
+text-align: left;
+
+}
+
+.ta span{
+
+display: inline-block;
+
+background: #f1f1f1;
+
+color: #333;
+
+padding: 8px 12px;
+
+border-radius: 12px 12px 12px 2px;
+
+max-width: 75%;
+
+}
+
+.input-box{
+
+display: flex;
+
+gap: 10px;
+
+}
+
+#inputTxt{
+
+flex: 1;
+
+padding: 10px 15px;
+
+border: 1px solid #ffd6e0;
+
+border-radius: 30px;
+
+outline: none;
+
+font-size: 14px;
+
+}
+
+#sendBtn{
+
+padding: 10px 20px;
+
+background: #ff6b8b;
+
+color: #fff;
+
+border: none;
+
+border-radius: 30px;
+
+cursor: pointer;
+
+}
+
+.btn-list{
+
+display: flex;
+
+flex-wrap: wrap;
+
+gap: 8px;
+
+margin-top: 15px;
+
+}
+
+.quick-btn{
+
+padding: 6px 12px;
+
+background: #ffe8ee;
+
+color: #ff6b8b;
+
+border: none;
+
+border-radius: 20px;
+
+font-size: 13px;
+
+cursor: pointer;
+
+}
+
+</style>
+
+</head>
+
+<body>
+
+<div class="love-box">
+
+<div class="title">💖 模拟恋爱日常</div>
+
+<div class="chat-area" id="chatArea">
+
+<div class="msg ta"><span>宝贝，今天过得怎么样呀？</span></div>
+
+</div>
+
+<div class="input-box">
+
+<input type="text" id="inputTxt" placeholder="发消息给对方...">
+
+<button id="sendBtn">发送</button>
+
+</div>
+
+<div class="btn-list">
+
+<button class="quick-btn" onclick="quickSay('早安')">早安</button>
+
+<button class="quick-btn" onclick="quickSay('我想你了')">我想你了</button>
+
+<button class="quick-btn" onclick="quickSay('在干嘛呀')">在干嘛</button>
+
+<button class="quick-btn" onclick="quickSay('晚安啦')">晚安</button>
+
+<button class="quick-btn" onclick="randomLove()">随机情话</button>
+
+</div>
+
+</div>
+
+<script>
+
+// 恋爱回复库
+
+const replyList = [
+
+"我也超级想你啦❤️",
+
+"一直在等你找我聊天呢",
+
+"今天也超喜欢你哦",
+
+"怎么啦宝贝～",
+
+"乖乖，有没有好好吃饭",
+
+"看到你的消息超开心",
+
+"早点休息，我一直陪着你",
+
+"要不要我陪你聊一会儿",
+
+"你超可爱的我超喜欢",
+
+"今天也很挂念你"
+
+];
+
+// 情话库
+
+const loveWords = [
+
+"满眼皆是你，岁岁皆欢喜",
+
+"人间无趣，还好有你",
+
+"风很温柔，你更温柔",
+
+"往后余生，皆是温柔与你",
+
+"遇见你，是我最大的幸运"
+
+];
+
+const chatArea = document.getElementById('chatArea');
+
+const inputTxt = document.getElementById('inputTxt');
+
+// 发送消息
+
+document.getElementById('sendBtn').onclick = function(){
+
+let txt = inputTxt.value.trim();
+
+if(!txt) return;
+
+addMsg('me', txt);
+
+inputTxt.value = '';
+
+// 延迟模拟对方回复
+
+setTimeout(()=>{
+
+let ran = replyList[Math.floor(Math.random() * replyList.length)];
+
+addMsg('ta', ran);
+
+}, 800);
+
+}
+
+// 快捷发言
+
+function quickSay(txt){
+
+inputTxt.value = txt;
+
+document.getElementById('sendBtn').click();
+
+}
+
+// 随机情话
+
+function randomLove(){
+
+let word = loveWords[Math.floor(Math.random() * loveWords.length)];
+
+addMsg('ta', word);
+
+}
+
+// 添加聊天消息
+
+function addMsg(type, text){
+
+let div = document.createElement('div');
+
+div.className = `msg ${type}`;
+
+div.innerHTML = `<span>${text}</span>`;
+
+chatArea.appendChild(div);
+
+// 滚动到底部
+
+chatArea.scrollTop = chatArea.scrollHeight;
+
+}
+
+// 回车发送
+
+inputTxt.onkeydown = function(e){
+
+if(e.key === 'Enter') document.getElementById('sendBtn').click();
+
+}
+
+</script>
+
+</body>
+
+</html>

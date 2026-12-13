@@ -1,0 +1,18 @@
+base64_c = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/"
+binstr = ''
+with open(r"E:\ctf\CTF2\MISC\[GXYCTF2019]SXMgdGhpcyBiYXNlPw==\flag.txt", 'r') as f:
+    data_ = f.read()
+e = data_.splitlines()
+
+for i in e:
+    if i.find("==") > 0:
+        temp = bin((base64_c.find(i[-3]) & 15))[2:]
+        binstr = binstr + '0' * (4 - len(temp)) + temp
+    elif i.find("=") > 0:
+        temp = bin((base64_c.find(i[-2]) & 3))[2:]
+        binstr = binstr + '0' * (2 - len(temp)) + temp
+s = ""
+for i in range(0, len(binstr), 8):
+    s += chr(int(binstr[i: i + 8], 2))
+
+print(s)

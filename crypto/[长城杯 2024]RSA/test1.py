@@ -1,0 +1,26 @@
+from Crypto.Util.number import *
+from functools import reduce
+from operator import mul
+import gmpy2
+
+p = 3570689330324393
+q = 8539449885098290729
+c = 11499128260801730440456056246212361
+e = 17
+d = inverse(e, (p-1)*(q-1))
+m = pow(c, d, p*q)
+print(long_to_bytes(m))
+
+e=0x10001
+c= 0x8a20cca012e973b2a8ca161bd1e82804714cc75bd1238f8579cc7a5143c8bb955320b8c2811dc98a4547e9f4fe856e039630
+n= 0xe708251f8e8b616121419de1369f44b4a92f9641b8270ae6c50cef2bb6548de7633176399640a553cc764ab02decfd4cbe45
+
+fac = [
+    1235542029039790988583258906107,
+    1235542029039790988583258906103,
+    1235542029039790988583258906163,
+    1235542029039790988583258906019
+]
+phi = reduce(mul, [x - 1 for x in fac])
+m = gmpy2.powmod(c, gmpy2.invert(e, phi), n)
+print(long_to_bytes(m))
